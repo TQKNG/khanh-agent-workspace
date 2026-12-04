@@ -14,6 +14,7 @@ Supported Mermaid:
 Transitions between a composite state's inner states and states outside it are not supported:
 draw the transition to the composite state itself.
 """
+import hashlib
 import argparse, html, re, sys
 from pathlib import Path
 
@@ -191,7 +192,11 @@ def main():
     cv, bottom = build(nodes, labels, scopes, a)
     out = Path(a.out)
     out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(assemble(cv, bottom, legend, a), encoding="utf-8")
+    xml = assemble(cv, bottom, legend, a)
+    if Path(a.input).suffix == ".mmd":
+        source_hash = hashlib.sha256(Path(a.input).read_bytes()).hexdigest()
+        xml = xml.replace("<mxfile ", f'<mxfile sourceSha256="{source_hash}" ', 1)
+    out.write_text(xml, encoding="utf-8")
     print(out)
 
 

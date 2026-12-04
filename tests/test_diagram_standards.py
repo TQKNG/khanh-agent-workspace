@@ -35,12 +35,12 @@ class ManifestTests(unittest.TestCase):
         self.assertIn('diagram-standards', [p['name'] for p in codex['plugins']])
         self.assertLessEqual(len(manifests[2]['interface']['shortDescription']), 30)
 
-    def test_hooks_file_nests_events_under_a_hooks_key(self):
-        config = json.loads((PLUGIN / 'hooks/hooks.json').read_text(encoding='utf-8'))
-        self.assertIn('hooks', config)
-        command = config['hooks']['PostToolUse'][0]['hooks'][0]['command']
-        self.assertTrue((PLUGIN / 'hooks/scripts/check_diagram_sources.py').is_file())
-        self.assertIn('${CLAUDE_PLUGIN_ROOT}/hooks/scripts/check_diagram_sources.py', command)
+    def test_public_package_has_no_lifecycle_hooks(self):
+        self.assertFalse((PLUGIN / 'hooks/hooks.json').exists())
+        for path in ('plugin.json', '.codex-plugin/plugin.json', '.claude-plugin/plugin.json'):
+            manifest = json.loads((PLUGIN / path).read_text(encoding='utf-8'))
+            self.assertNotIn('hooks', manifest)
+            self.assertNotIn('hooks', manifest.get('extensions', {}).get('com.openai', {}))
 
     def test_skills_have_frontmatter_matching_their_folder(self):
         for name in ('diagram-standards', 'new-diagram'):
@@ -223,43 +223,12 @@ class UmlConverterTests(unittest.TestCase):
             self.assertIn('value="B"', out.read_text(encoding='utf-8'))
 
 
-class HookTests(unittest.TestCase):
-    HOOK = PLUGIN / 'hooks/scripts/check_diagram_sources.py'
-
-    def check(self, path):
-        return run(self.HOOK, stdin=json.dumps({'tool_input': {'file_path': str(path)}}))
-
-    def test_page_without_source_is_flagged_and_with_source_passes(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / 'docs.json').write_text('{}', encoding='utf-8')
-            page = root / 'p.mdx'
-            page.write_text('![x](/images/diagrams/A-001.png)\n', encoding='utf-8')
-            self.assertEqual(self.check(page).returncode, 2)
-            (root / 'diagrams/src').mkdir(parents=True)
-            (root / 'diagrams/src/A-001.drawio').write_text('<mxfile/>', encoding='utf-8')
-            (root / 'images/diagrams').mkdir(parents=True)
-            (root / 'images/diagrams/A-001.png').write_bytes(b'png')
-            self.assertEqual(self.check(page).returncode, 0)
-
-    def test_missing_png_is_tolerated_when_the_export_workflow_is_installed(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            (root / 'docs.json').write_text('{}', encoding='utf-8')
-            (root / 'diagrams/src').mkdir(parents=True)
-            (root / 'diagrams/src/A-001.drawio').write_text('<mxfile/>', encoding='utf-8')
-            page = root / 'p.mdx'
-            page.write_text('![x](/images/diagrams/A-001.png)\n', encoding='utf-8')
-            self.assertEqual(self.check(page).returncode, 2)
-            (root / '.github/workflows').mkdir(parents=True)
-            (root / '.github/workflows/export-diagrams.yml').write_text('name: x\n', encoding='utf-8')
-            self.assertEqual(self.check(page).returncode, 0)
-
-    def test_workflow_template_installs_a_pinned_draw_io_with_roboto(self):
+class CloudWorkflowTests(unittest.TestCase):
+    def test_workflow_installs_pinned_renderer_and_checks_current_artifacts(self):
         text = (SKILL / 'ci/export-diagrams.yml').read_text(encoding='utf-8')
-        self.assertIn('DRAWIO_VERSION', text)
-        self.assertIn('fonts-roboto', text)
-        self.assertIn('test -s', text)
+        for required in ('DRAWIO_VERSION', 'fonts-roboto', 'render_diagrams.py', 'actions/upload-artifact', 'github.ref', 'diagrams/src/**'):
+            self.assertIn(required, text)
+        self.assertNotIn('git push --force', text)
 
 
 if __name__ == '__main__':

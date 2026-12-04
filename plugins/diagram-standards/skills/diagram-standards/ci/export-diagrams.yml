@@ -1,41 +1,61 @@
-# Exports every diagrams/src/*.drawio to images/diagrams/*.png and commits the result,
-# so Mintlify always has the PNG that the docs pages embed.
+# Source validation, pinned rendering and hash-bound output verification.
 name: Export diagrams
 on:
   push:
     branches: ["**"]
     paths:
-      - "diagrams/src/**.drawio"
+      - "diagrams/src/**"
+      - ".diagram-standards/**"
+      - ".github/workflows/export-diagrams.yml"
   workflow_dispatch:
 permissions:
   contents: write
 concurrency:
-  group: export-diagrams
-  cancel-in-progress: false
+  group: export-diagrams-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   export:
-    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/heads/')
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
-      - name: Install draw.io desktop (pinned)
+        with:
+          ref: ${{ github.sha }}
+      - name: Install draw.io and Roboto on the runner
         env:
           DRAWIO_VERSION: "26.0.9"
         run: |
           wget -q "https://github.com/jgraph/drawio-desktop/releases/download/v${DRAWIO_VERSION}/drawio-amd64-${DRAWIO_VERSION}.deb"
           sudo apt-get update -qq
           sudo apt-get install -y -qq xvfb fonts-roboto "./drawio-amd64-${DRAWIO_VERSION}.deb"
-      - name: Export PNGs with draw.io
+      - name: Validate and render PNGs
+        shell: bash
         run: |
-          mkdir -p images/diagrams
-          for f in diagrams/src/*.drawio; do
-            n=$(basename "$f" .drawio)
-            xvfb-run -a drawio --no-sandbox -x -f png -s 2 -b 20 --crop \
-              -o "images/diagrams/$n.png" "$f"
-            test -s "images/diagrams/$n.png" || { echo "Export failed for $f"; exit 1; }
+          set -euo pipefail
+          shopt -s nullglob
+          sources=(diagrams/src/*.drawio)
+          if [ "${#sources[@]}" -eq 0 ]; then
+            echo "No draw.io sources found in diagrams/src." >&2
+            exit 1
+          fi
+          for source in "${sources[@]}"; do
+            name=$(basename "$source" .drawio)
+            python3 .diagram-standards/render_diagrams.py "$source" "images/diagrams/$name.png"
           done
-      - name: Commit PNGs
+      - name: Upload checked images and render receipts
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagram-exports-${{ github.sha }}
+          path: images/diagrams/
+          if-no-files-found: error
+      - name: Commit exports to the source branch
+        env:
+          SOURCE_BRANCH: ${{ github.ref_name }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add images/diagrams
-          git diff --cached --quiet || git commit -m "chore: export diagram PNGs" && git push
+          git add -- images/diagrams
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: export verified diagram images"
+            git push origin "HEAD:refs/heads/$SOURCE_BRANCH"
+          fi
