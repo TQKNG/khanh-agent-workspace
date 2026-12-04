@@ -12,6 +12,7 @@ Element kinds come from a Mermaid comment (ignored by Mermaid itself):
   %% kind Customer=person API=container Claims=component Stripe=system
 Defaults: actor -> person, participant -> container.
 """
+import hashlib
 import argparse, datetime, html, re, sys
 from pathlib import Path
 
@@ -145,10 +146,13 @@ def build(order, parts, kinds, auto, ops, a):
         else:
             vx(f"rounded=1;arcSize=10;whiteSpace=wrap;html=1;fillColor={fill};strokeColor={stroke};fontColor=#ffffff;align=center;metaEdit=1;fontFamily=Roboto;", v, x, ly + 97, w, h)
     lg("person", 77.8); lg("container", 247); lg("component", 403, 141.3); lg("system", 574, 160)
-    ed("endArrow=blockThin;html=1;strokeWidth=2;endFill=1;strokeColor=#000000;labelBackgroundColor=#f2f2f2;fontFamily=Roboto;fontSize=12;", 790, ly + 128, 940, ly + 128, "Call")
-    ed("endArrow=blockThin;html=1;dashed=1;strokeWidth=2;endFill=1;strokeColor=#000000;labelBackgroundColor=#f2f2f2;fontFamily=Roboto;fontSize=12;", 790, ly + 168, 940, ly + 168, "Return")
+    ed("endArrow=blockThin;html=1;strokeWidth=2;endFill=1;strokeColor=#000000;labelBackgroundColor=#f2f2f2;fontFamily=Roboto;fontSize=12;", 790, ly + 128, 940, ly + 128)
+    vx("text;html=1;strokeColor=none;fillColor=none;align=center;fontFamily=Roboto;fontSize=12;", "Call", 790, ly + 98, 150, 22)
+    ed("endArrow=blockThin;html=1;dashed=1;strokeWidth=2;endFill=1;strokeColor=#000000;labelBackgroundColor=#f2f2f2;fontFamily=Roboto;fontSize=12;", 790, ly + 168, 940, ly + 168)
+    vx("text;html=1;strokeColor=none;fillColor=none;align=center;fontFamily=Roboto;fontSize=12;", "Return", 790, ly + 138, 150, 22)
     vx("shape=umlFrame;whiteSpace=wrap;html=1;pointerEvents=0;recursiveResize=0;container=0;collapsible=0;width=56;height=30;fillColor=none;strokeColor=#000000;strokeWidth=1.5;fontFamily=Roboto;fontSize=14;fontStyle=1;", "alt", 1010, ly + 90, 300, 80)
     vx("text;html=1;strokeColor=none;fillColor=none;align=left;verticalAlign=middle;fontSize=12;fontFamily=Roboto;", "[condition: loop, alt and opt frames]", 1074, ly + 93, 300, 24)
+    # Keep legend captions clear of the arrow strokes.
     # frame + title block
     hdr_y = ly + 190 + 25 + 25
     vx("rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#000000;", "", FRAME_X, 2.6, FRAME_W, hdr_y - 25 - 2.6, "frame")
@@ -178,7 +182,11 @@ def main():
     a = ap.parse_args()
     order, parts, kinds, auto, ops = parse(load_source(a.input, a.block))
     out = Path(a.out); out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(build(order, parts, kinds, auto, ops, a), encoding="utf-8")
+    xml = build(order, parts, kinds, auto, ops, a)
+    if Path(a.input).suffix == ".mmd":
+        source_hash = hashlib.sha256(Path(a.input).read_bytes()).hexdigest()
+        xml = xml.replace("<mxfile ", f'<mxfile sourceSha256="{source_hash}" ', 1)
+    out.write_text(xml, encoding="utf-8")
     print(out)
 
 if __name__ == "__main__":

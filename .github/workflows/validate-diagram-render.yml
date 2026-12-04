@@ -1,0 +1,32 @@
+name: Validate diagram renders
+on:
+  pull_request:
+    paths:
+      - 'plugins/diagram-standards/**'
+      - 'tests/*diagram*'
+      - '.github/workflows/validate-diagram-render.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install pinned draw.io and Roboto
+        env:
+          DRAWIO_VERSION: '26.0.9'
+        run: |
+          wget -q "https://github.com/jgraph/drawio-desktop/releases/download/v${DRAWIO_VERSION}/drawio-amd64-${DRAWIO_VERSION}.deb"
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq xvfb fonts-roboto "./drawio-amd64-${DRAWIO_VERSION}.deb"
+      - name: Generate, render and verify all eight views
+        run: python3 tests/render_diagram_examples.py
+      - name: Upload actual image previews and receipts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diagram-smoke-${{ github.sha }}
+          path: diagram-smoke/
+          if-no-files-found: error

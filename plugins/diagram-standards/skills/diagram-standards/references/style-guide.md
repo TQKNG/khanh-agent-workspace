@@ -18,7 +18,10 @@
 - Business context diagrams drop the technology part of the type line.
 - Title block text is 18 px (24 px on the component template), black.
 
-## Relationships
+## C4 relationships
+
+Apply these rules to C4 views only.
+Use the diagram-specific UML rules below for sequence, class and state views.
 - Dashed (`dashed=1`), 2.25 px, black, end arrow on the receiving side.
 - Label is a short verb phrase (`Send HTTP POST request`, `Archive PDF Report with Azure Blob API`), white label background, centred on the line.
 - Route lines orthogonally; avoid crossing boxes.
