@@ -1,0 +1,12 @@
+{
+  "status": "export_verified",
+  "source_sha256": "80a3733d96af96568456582b07ce8c9cba3d920c8b4ee128a61d95437acd4bb6",
+  "png_sha256": "59799d3961461fc4617a66e2f8fa6a79b295d4ce0f1903d1740c859ed08db5de",
+  "renderer": "Checking for beta autoupdate feature for deb/rpm distributions\nFound package-type: deb\n[2936:1204/195117.903083:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[2936:1204/195117.903174:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[2936:1204/195117.903188:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[2936:1204/195117.903197:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n[2936:1204/195117.903205:ERROR:bus.cc(407)] Failed to connect to the bus: Could not parse server address: Unknown address type (examples of valid types are \"tcp\" and on UNIX \"unix\")\n26.0.9\nXIO:  fatal IO error 2 (No such file or directory) on X server \":99\"\n      after 25 requests (25 known processed) with 0 events remaining.",
+  "font_resolved": "Roboto",
+  "scale": 2,
+  "border": 20,
+  "width": 3661,
+  "height": 2005,
+  "limits": "Font availability and SVG declarations checked. Inspect PNG for clipping, layout and actual glyph appearance."
+}
